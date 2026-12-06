@@ -662,6 +662,22 @@ window.__ModuleLoader__.load({
       'lyrics.clear': '清空',
       'lyrics.offset': '时间偏移',
       'lyrics.offsetHint': '正数让歌词提前显示，单位秒',
+      'sync.open': '打轴',
+      'sync.title': '歌词打轴',
+      'sync.subtitle': '播放音频，按空格给当前句打时间戳',
+      'sync.close': '关闭打轴',
+      'sync.play': '播放',
+      'sync.pause': '暂停',
+      'sync.waveAria': '音频波形，点击可跳转',
+      'sync.waveLoading': '正在解析波形…',
+      'sync.waveUnavailable': '波形不可用，仍可打轴',
+      'sync.waveReady': '点击波形跳转',
+      'sync.needAudio': '先上传音乐才能打轴',
+      'sync.empty': '先在「词」里粘贴歌词',
+      'sync.undo': '撤销',
+      'sync.tap': '打点',
+      'sync.save': '保存 LRC',
+      'sync.hint': '空格打点 · Shift+空格撤销 · ←/→ 微调 0.1s',
       'lyrics.timed': 'LRC 同步',
       'lyrics.estimated': 'LRC · 均分估算',
       'lyrics.plain': '纯文本',
@@ -870,6 +886,22 @@ window.__ModuleLoader__.load({
       'lyrics.clear': 'Clear',
       'lyrics.offset': 'Time offset',
       'lyrics.offsetHint': 'Positive values show lyrics earlier, in seconds',
+      'sync.open': 'Tap sync',
+      'sync.title': 'Lyric tap sync',
+      'sync.subtitle': 'Play the audio and press Space to stamp the selected line',
+      'sync.close': 'Close tap sync',
+      'sync.play': 'Play',
+      'sync.pause': 'Pause',
+      'sync.waveAria': 'Audio waveform; click to seek',
+      'sync.waveLoading': 'Decoding waveform…',
+      'sync.waveUnavailable': 'Waveform unavailable; tap sync still works',
+      'sync.waveReady': 'Click the waveform to seek',
+      'sync.needAudio': 'Import audio first',
+      'sync.empty': 'Paste lyrics in the Lyrics view first',
+      'sync.undo': 'Undo',
+      'sync.tap': 'Tap',
+      'sync.save': 'Save LRC',
+      'sync.hint': 'Space to tap · Shift+Space to undo · ←/→ to nudge 0.1s',
       'lyrics.timed': 'LRC synced',
       'lyrics.estimated': 'LRC · even-spaced estimate',
       'lyrics.plain': 'Plain text',
@@ -1110,6 +1142,9 @@ window.__ModuleLoader__.load({
     }
     function IconSpinner({ size = 18 }) {
       return h(Svg, { size, extra: { className: 'gf-spin' } }, h('circle', { cx: 12, cy: 12, r: 8.5, opacity: 0.25 }), h('path', { d: 'M20.5 12a8.5 8.5 0 0 0-8.5-8.5' }))
+    }
+    function IconWave({ size = 16 }) {
+      return h(Svg, { size }, h('path', { d: 'M3 12h2l2-5 3 10 3-14 3 14 2-5h3' }))
     }
 
     // ---------------------------------------------------------------------
@@ -2586,8 +2621,318 @@ window.__ModuleLoader__.load({
           })))
     }
 
+    function formatLrcTime(value) {
+      const total = Math.max(0, Math.round((Number(value) || 0) * 100))
+      const centis = total % 100
+      const seconds = Math.floor(total / 100) % 60
+      const minutes = Math.floor(total / 6000)
+      return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0') + '.' + String(centis).padStart(2, '0')
+    }
+
+    function formatSyncClock(value) {
+      const total = Math.max(0, Math.floor(Number(value) || 0))
+      return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0')
+    }
+
+    function LrcSyncEditor({ state, tr, controller, onClose }) {
+      const audio = controller.getAudio()
+      const parsed = React.useMemo(() => parseLyrics(String(state.draft || '')), [state.draft])
+      const lines = parsed.lines
+      const [times, setTimes] = React.useState(() => lines.map((line) => line.time != null ? Number(line.time) : -1))
+      const [selected, setSelected] = React.useState(0)
+      const [time, setTime] = React.useState(Number(audio.currentTime) || 0)
+      const [duration, setDuration] = React.useState(() => {
+        const value = Number(audio.duration)
+        return Number.isFinite(value) && value > 0 ? value : Number(state.current.fullDuration || state.current.duration || state.duration || 0)
+      })
+      const [playing, setPlaying] = React.useState(!audio.paused)
+      const [peaks, setPeaks] = React.useState(null)
+      const [waveStatus, setWaveStatus] = React.useState('idle')
+      const canvasRef = React.useRef(null)
+      const activeRef = React.useRef(null)
+      const historyRef = React.useRef([])
+      const hasSource = Boolean(audio.currentSrc || audio.src || state.current.src)
+
+      React.useEffect(() => {
+        const update = () => {
+          const current = Number(audio.currentTime)
+          if (Number.isFinite(current)) setTime(current)
+          const total = Number(audio.duration)
+          if (Number.isFinite(total) && total > 0) setDuration(total)
+        }
+        const onPlay = () => setPlaying(true)
+        const onPause = () => setPlaying(false)
+        update()
+        audio.addEventListener('timeupdate', update)
+        audio.addEventListener('seeked', update)
+        audio.addEventListener('loadedmetadata', update)
+        audio.addEventListener('play', onPlay)
+        audio.addEventListener('pause', onPause)
+        const timer = setInterval(() => {
+          if (!audio.paused) update()
+        }, 90)
+        return () => {
+          clearInterval(timer)
+          audio.removeEventListener('timeupdate', update)
+          audio.removeEventListener('seeked', update)
+          audio.removeEventListener('loadedmetadata', update)
+          audio.removeEventListener('play', onPlay)
+          audio.removeEventListener('pause', onPause)
+        }
+      }, [audio])
+
+      React.useEffect(() => {
+        setTimes(lines.map((line) => line.time != null ? Number(line.time) : -1))
+        setSelected(0)
+      }, [state.current.id])
+
+      React.useEffect(() => {
+        if (selected >= lines.length) setSelected(Math.max(0, lines.length - 1))
+      }, [lines.length, selected])
+
+      React.useEffect(() => {
+        if (activeRef.current != null) activeRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }, [selected])
+
+      React.useEffect(() => {
+        let cancelled = false
+        const source = audio.currentSrc || audio.src || state.current.src
+        if (!source) {
+          setWaveStatus('none')
+          setPeaks(null)
+          return undefined
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext
+        if (AudioContextClass == null) {
+          setWaveStatus('unavailable')
+          return undefined
+        }
+        setWaveStatus('loading')
+        setPeaks(null)
+        const context = new AudioContextClass()
+        fetch(source)
+          .then((response) => {
+            if (!response.ok) throw new Error('waveform fetch failed')
+            return response.arrayBuffer()
+          })
+          .then((buffer) => context.decodeAudioData(buffer))
+          .then((decoded) => {
+            if (cancelled) return
+            const data = decoded.getChannelData(0)
+            const count = 220
+            const step = Math.max(1, Math.floor(data.length / count))
+            const next = []
+            for (let index = 0; index < count; index++) {
+              let peak = 0
+              const start = index * step
+              const end = Math.min(data.length, start + step)
+              for (let cursor = start; cursor < end; cursor += 4) peak = Math.max(peak, Math.abs(data[cursor]))
+              next.push(peak)
+            }
+            setPeaks(next)
+            setWaveStatus('ready')
+          })
+          .catch(() => {
+            if (!cancelled) setWaveStatus('unavailable')
+          })
+          .finally(() => {
+            try { context.close() } catch (_) { /* Context may already be closed. */ }
+          })
+        return () => { cancelled = true }
+      }, [state.current.id, audio])
+
+      React.useEffect(() => {
+        const canvas = canvasRef.current
+        if (canvas == null) return undefined
+        const draw = () => {
+          const rect = canvas.getBoundingClientRect()
+          const width = Math.max(1, rect.width)
+          const height = Math.max(1, rect.height)
+          const dpr = window.devicePixelRatio || 1
+          canvas.width = Math.round(width * dpr)
+          canvas.height = Math.round(height * dpr)
+          const context = canvas.getContext('2d')
+          if (context == null) return
+          context.setTransform(dpr, 0, 0, dpr, 0, 0)
+          context.clearRect(0, 0, width, height)
+          const middle = height / 2
+          context.strokeStyle = 'rgba(231, 201, 143, 0.2)'
+          context.lineWidth = 1
+          context.beginPath()
+          context.moveTo(0, middle + 0.5)
+          context.lineTo(width, middle + 0.5)
+          context.stroke()
+          if (peaks != null) {
+            const gap = 2
+            const bar = Math.max(1, width / peaks.length - gap)
+            for (let index = 0; index < peaks.length; index++) {
+              const value = Math.max(0.04, Math.min(1, peaks[index] * 3.2))
+              const barHeight = Math.max(2, value * (height - 14))
+              const x = index * (width / peaks.length)
+              const played = duration > 0 && (index / peaks.length) <= (time / duration)
+              context.fillStyle = played ? 'rgba(231, 201, 143, 0.9)' : 'rgba(231, 201, 143, 0.3)'
+              context.fillRect(x, middle - barHeight / 2, bar, barHeight)
+            }
+          }
+          if (duration > 0) {
+            const progress = Math.max(0, Math.min(1, time / duration))
+            context.fillStyle = 'rgba(196, 84, 69, 0.9)'
+            context.fillRect(progress * width, 0, 1, height)
+          }
+        }
+        draw()
+        window.addEventListener('resize', draw)
+        return () => window.removeEventListener('resize', draw)
+      }, [peaks, time, duration])
+
+      const record = () => {
+        historyRef.current.push({ times: times.slice(), selected })
+      }
+      const seekTo = (value) => {
+        const next = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, Number(value) || 0))
+        audio.currentTime = next
+        setTime(next)
+      }
+      const handleCanvasClick = (event) => {
+        if (!(duration > 0)) return
+        const rect = event.currentTarget.getBoundingClientRect()
+        seekTo(((event.clientX - rect.left) / Math.max(1, rect.width)) * duration)
+      }
+      const togglePlayback = () => {
+        if (audio.paused) {
+          const attempt = audio.play()
+          if (attempt != null && typeof attempt.catch === 'function') attempt.catch(() => {})
+        } else {
+          audio.pause()
+        }
+      }
+      const tap = () => {
+        if (lines.length === 0) return
+        record()
+        const current = Math.max(0, Number(audio.currentTime) || 0)
+        setTimes((previous) => {
+          const next = previous.slice()
+          next[selected] = Number(current.toFixed(2))
+          return next
+        })
+        setSelected(Math.min(lines.length - 1, selected + 1))
+        if (audio.paused && hasSource) {
+          const attempt = audio.play()
+          if (attempt != null && typeof attempt.catch === 'function') attempt.catch(() => {})
+        }
+      }
+      const undo = () => {
+        const previous = historyRef.current.pop()
+        if (previous == null) return
+        setTimes(previous.times)
+        setSelected(previous.selected)
+        if (previous.times[previous.selected] >= 0) seekTo(previous.times[previous.selected])
+      }
+      const nudge = (delta) => {
+        if (times[selected] == null || times[selected] < 0) return
+        record()
+        setTimes((previous) => {
+          const next = previous.slice()
+          next[selected] = Math.max(0, Number((next[selected] + delta).toFixed(2)))
+          return next
+        })
+        const value = Math.max(0, (times[selected] || 0) + delta)
+        seekTo(value)
+      }
+      const chooseLine = (index) => {
+        setSelected(index)
+        if (times[index] >= 0) seekTo(times[index])
+      }
+      const save = () => {
+        if (lines.length === 0) return
+        const text = lines.map((line, index) => {
+          const value = times[index] >= 0 ? times[index] : 0
+          return '[' + formatLrcTime(value) + ']' + line.text
+        }).join('\n')
+        controller.applyLyrics(text, { source: 'user' })
+        onClose()
+      }
+
+      React.useEffect(() => {
+        const handler = (event) => {
+          const tag = event.target && event.target.tagName
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+          if (event.code === 'Space') {
+            event.preventDefault()
+            if (event.shiftKey) undo()
+            else tap()
+          } else if (event.key === 'Backspace') {
+            event.preventDefault()
+            undo()
+          } else if (event.key === 'ArrowLeft') {
+            event.preventDefault()
+            nudge(-0.1)
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault()
+            nudge(0.1)
+          } else if (event.key === 'Enter') {
+            event.preventDefault()
+            setSelected((value) => Math.min(lines.length - 1, value + 1))
+          }
+        }
+        window.addEventListener('keydown', handler)
+        return () => window.removeEventListener('keydown', handler)
+      }, [selected, times, lines.length, duration])
+
+      return h('div', {
+        className: 'gf-sync-overlay',
+        role: 'dialog',
+        'aria-modal': 'true',
+        onMouseDown: (event) => { if (event.target === event.currentTarget) onClose() },
+      },
+        h('div', { className: 'gf-sync-card' },
+          h('div', { className: 'gf-sync-head' },
+            h('div', null,
+              h('h2', { className: 'gf-sync-title' }, tr('sync.title')),
+              h('p', { className: 'gf-sync-sub' }, tr('sync.subtitle'))),
+            h('button', { type: 'button', className: 'gf-icon-btn', onClick: onClose, 'aria-label': tr('sync.close') }, h(IconClose, { size: 18 }))),
+          h('div', { className: 'gf-sync-body' },
+            h('div', { className: 'gf-sync-wave-block' },
+              h('canvas', {
+                ref: canvasRef,
+                className: 'gf-sync-wave',
+                onClick: handleCanvasClick,
+                role: 'img',
+                'aria-label': tr('sync.waveAria'),
+              }),
+              h('div', { className: 'gf-sync-wave-meta' },
+                h('span', { className: 'gf-sync-clock' }, formatSyncClock(time), ' / ', formatSyncClock(duration)),
+                h('button', { type: 'button', className: 'gf-text-btn', onClick: togglePlayback, disabled: !hasSource }, playing ? h(IconPause, { size: 15 }) : h(IconPlay, { size: 15 }), playing ? tr('sync.pause') : tr('sync.play')),
+                h('span', { className: 'gf-sync-wave-note' }, waveStatus === 'loading' ? tr('sync.waveLoading')
+                  : waveStatus === 'unavailable' ? tr('sync.waveUnavailable')
+                    : waveStatus === 'none' ? tr('sync.needAudio') : tr('sync.waveReady')))),
+            h('div', { className: 'gf-sync-lines', role: 'list' },
+              lines.length === 0
+                ? h('div', { className: 'gf-sync-empty' }, tr('sync.empty'))
+                : lines.map((line, index) => h('button', {
+                  key: 'sync-line-' + index,
+                  ref: index === selected ? activeRef : null,
+                  type: 'button',
+                  role: 'listitem',
+                  className: 'gf-sync-line' + (index === selected ? ' is-active' : ''),
+                  onClick: () => chooseLine(index),
+                },
+                  h('span', { className: 'gf-sync-line-index' }, String(index + 1).padStart(2, '0')),
+                  h('span', { className: 'gf-sync-line-time' }, times[index] >= 0 ? formatLrcTime(times[index]) : '--:--.--'),
+                  h('span', { className: 'gf-sync-line-text' }, line.text))))),
+          h('div', { className: 'gf-sync-foot' },
+            h('p', { className: 'gf-sync-hint' }, tr('sync.hint')),
+            h('div', { className: 'gf-sync-actions' },
+              h('button', { type: 'button', className: 'gf-text-btn', onClick: undo, disabled: historyRef.current.length === 0 }, tr('sync.undo')),
+              h('button', { type: 'button', className: 'gf-text-btn', onClick: () => nudge(-0.1), disabled: times[selected] == null || times[selected] < 0 }, '−0.1s'),
+              h('button', { type: 'button', className: 'gf-text-btn', onClick: () => nudge(0.1), disabled: times[selected] == null || times[selected] < 0 }, '+0.1s'),
+              h('button', { type: 'button', className: 'gf-sync-tap', onClick: tap, disabled: !hasSource || lines.length === 0 }, h(IconWave, { size: 18 }), tr('sync.tap')),
+              h('button', { type: 'button', className: 'gf-primary-btn', onClick: save, disabled: lines.length === 0 }, h(IconCheck, { size: 15 }), tr('sync.save'))))))
+    }
+
     function LyricsView({ state, tr, controller }) {
       const [drag, setDrag] = React.useState(false)
+      const [syncOpen, setSyncOpen] = React.useState(false)
       const fileRef = React.useRef(null)
       const draft = state.draft
       const durationHint = Math.max(1, Math.round(Number(state.current.fullDuration) || Number(state.duration) || Number(state.current.duration) || 30))
@@ -2655,6 +3000,7 @@ window.__ModuleLoader__.load({
                 },
               }, state.lyricsLoading ? h(IconSpinner, { size: 14 }) : h(IconSearch, { size: 14 }), tr('lyrics.fetchOnline')),
               h('button', { type: 'button', className: 'gf-text-btn', onClick: () => controller.convertToLrc(lrcDuration) }, h(IconNote, { size: 15 }), tr('lyrics.convert')),
+              h('button', { type: 'button', className: 'gf-text-btn', onClick: () => setSyncOpen(true) }, h(IconWave, { size: 15 }), tr('sync.open')),
               h('button', { type: 'button', className: 'gf-text-btn', onClick: () => controller.copyAssistantPrompt() }, h(IconStar, { size: 14 }), tr('lyrics.askAssistant'))),
             h('div', { className: 'gf-tool-row is-between' },
               h('label', { className: 'gf-duration-field' },
@@ -2756,7 +3102,8 @@ window.__ModuleLoader__.load({
                   value: state.current.album || '',
                   onChange: (event) => controller.updateMeta({ album: event.target.value }),
                   placeholder: tr('lyrics.albumField'),
-                }))))))
+                }))))),
+        syncOpen ? h(LrcSyncEditor, { state, tr, controller, onClose: () => setSyncOpen(false) }) : null)
     }
 
     function SearchView({ state, tr, controller }) {
@@ -4731,7 +5078,139 @@ window.__ModuleLoader__.load({
   70% { opacity: 0.28; }
   100% { transform: translate3d(14px, -102vh, 0); opacity: 0; }
 }
+.gf-sync-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(9, 8, 7, 0.74);
+  backdrop-filter: blur(10px);
+}
+.gf-sync-card {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow: hidden;
+  border: 1px solid rgba(231, 201, 143, 0.24);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(46, 39, 34, 0.98), rgba(24, 20, 18, 0.99));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+  color: var(--gf-text, #f5efe3);
+}
+.gf-sync-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid rgba(231, 201, 143, 0.14);
+}
+.gf-sync-title { margin: 0; font-family: var(--gf-title-font); font-size: 24px; letter-spacing: 0.08em; }
+.gf-sync-sub { margin: 5px 0 0; color: var(--gf-muted); font-size: 12px; line-height: 1.6; }
+.gf-sync-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(250px, 0.8fr);
+  gap: 16px;
+  min-height: 0;
+  padding: 14px 20px;
+}
+.gf-sync-wave-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gf-sync-wave {
+  display: block;
+  width: 100%;
+  height: 128px;
+  border: 1px solid rgba(231, 201, 143, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 247, 220, 0.04);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gf-sync-wave-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gf-sync-clock { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--gf-accent, #e7c98f); }
+.gf-sync-wave-note { margin-left: auto; color: var(--gf-muted); font-size: 11px; }
+.gf-sync-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  max-height: min(54vh, 440px);
+  overflow: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.gf-sync-line {
+  display: grid;
+  grid-template-columns: 26px 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gf-text, #f5efe3);
+  text-align: left;
+  cursor: pointer;
+}
+.gf-sync-line:hover { background: rgba(255, 247, 220, 0.05); }
+.gf-sync-line.is-active {
+  border-color: rgba(231, 201, 143, 0.45);
+  background: rgba(231, 201, 143, 0.1);
+}
+.gf-sync-line-index { color: var(--gf-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.gf-sync-line-time { color: var(--gf-accent, #e7c98f); font-size: 11px; font-variant-numeric: tabular-nums; }
+.gf-sync-line-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.gf-sync-empty { padding: 24px 12px; color: var(--gf-muted); font-size: 13px; line-height: 1.7; text-align: center; }
+.gf-sync-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 20px 16px;
+  border-top: 1px solid rgba(231, 201, 143, 0.14);
+}
+.gf-sync-hint { margin: 0; color: var(--gf-muted); font-size: 11px; line-height: 1.6; }
+.gf-sync-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gf-sync-tap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid rgba(231, 201, 143, 0.6);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c45445, #8d2029);
+  color: #fff7dc;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gf-sync-tap:disabled { opacity: 0.42; cursor: not-allowed; }
+@media (max-width: 720px) {
+  .gf-sync-overlay { padding: 8px; }
+  .gf-sync-card { max-height: calc(100vh - 16px); border-radius: 14px; }
+  .gf-sync-head { padding: 14px 14px 10px; }
+  .gf-sync-title { font-size: 21px; }
+  .gf-sync-body { grid-template-columns: 1fr; gap: 10px; padding: 10px 14px; }
+  .gf-sync-wave { height: 92px; }
+  .gf-sync-lines { max-height: 30vh; }
+  .gf-sync-line { grid-template-columns: 22px 62px minmax(0, 1fr); padding: 7px; }
+  .gf-sync-foot { padding: 10px 14px 12px; }
+  .gf-sync-hint { display: none; }
+  .gf-sync-actions { width: 100%; justify-content: flex-end; }
+}
+@media (max-height: 640px) {
+  .gf-sync-wave { height: 76px; }
+  .gf-sync-lines { max-height: 26vh; }
+}
 @media (min-width: 800px) {
+
   .gf-page .gf-title { font-size: 42px; }
   .gf-page .gf-stamp { width: 130px; height: 156px; }
   .gf-page .gf-stage-head { margin-top: 10px; }

@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
 public class MainActivity extends Activity {
     private static final String APP_HOST = "app.local";
     private static final String APP_URL = "https://app.local/index.html";
-    private static final String WEB_VERSION = "1.3.0";
+    private static final String WEB_VERSION = "1.3.1";
     private static final int REQ_FILE = 4101;
 
     private WebView webView;

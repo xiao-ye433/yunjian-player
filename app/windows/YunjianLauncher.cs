@@ -13,7 +13,7 @@ using System.Windows.Forms;
 
 internal static class YunjianLauncher
 {
-    private const string WebVersion = "1.3.0";
+    private const string WebVersion = "1.3.1";
     private const int PreferredPort = 17873;
     private const string ResourceName = "YunjianWeb.zip";
     private static string webRoot;

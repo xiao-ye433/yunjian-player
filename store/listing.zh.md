@@ -4,7 +4,7 @@
 
 - 应用名称：云笺
 - 包名：`com.yunjian.player`
-- 版本：1.3.0（versionCode 3）
+- 版本：1.3.1（versionCode 4）
 - 类别：音乐与音频 / Music & Audio
 - 价格：免费，无广告，无内购
 - 隐私政策：https://github.com/xiao-ye433/yunjian-player/blob/main/store/privacy-policy.md

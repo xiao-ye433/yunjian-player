@@ -10,6 +10,7 @@ A guofeng lyric player for the DeepSeek Harness sidebar. It keeps local audio an
 - **Local library** — upload audio and LRC together; audio blobs and lyrics stay in the browser's IndexedDB and can be replayed from 「藏」 without picking the file again.
 - **Online lookup** — search the public Apple Music catalog for official 30-second previews; fetch LRC or plain lyrics from LRCLIB. No paid or protected stream is bypassed.
 - **Lyrics** — paste LRC or plain text, upload `.lrc`/`.txt`, convert plain text to evenly spaced LRC, and fine-tune the offset.
+- **Tap sync studio** — decode the local audio waveform, play the song, press Space to stamp the selected line, undo or nudge by 0.1s, seek by clicking the waveform, then save the LRC back to the library.
 - **Vocal-synced characters** — with LRC, each character appears across the active line's estimated singing interval. This is line-based timing, not phoneme or word-level alignment.
 - **Effects** — fourteen stackable per-character effects: fade, rise, left/right drift, drop, pop, spin, ink bloom, glow, neon, sway, twinkle, gold sweep, and colour flow.
 - **Looks** — bundled OFL calligraphy font, system font choices, font upload, size/colour/alignment/spacing, vertical layout, ink shadow, and cover/title/lyrics-derived or fixed backgrounds.

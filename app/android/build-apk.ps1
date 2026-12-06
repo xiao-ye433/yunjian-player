@@ -1,4 +1,4 @@
-﻿<#
+<#
     Build a signed APK for this project using only the Android command-line
     tools: no Gradle, no Android Studio, no AndroidX.
 
@@ -31,8 +31,8 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $MinSdk = '23'
 $TargetSdk = '34'
-$VersionCode = '3'
-$VersionName = '1.3.0'
+$VersionCode = '4'
+$VersionName = '1.3.1'
 
 function Test-AsciiPath([string]$Value) {
     if ([string]::IsNullOrWhiteSpace($Value)) { return $false }
