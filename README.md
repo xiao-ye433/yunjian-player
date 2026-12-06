@@ -76,11 +76,11 @@ node scripts/render-test.mjs
 node scripts/controller-test.mjs
 
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-app-assets.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File app/windows/build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File app/windows-webview2/build.ps1
 # Android: app/android/build-apk.ps1 with JDK 17 + Android SDK 35
 ```
 
-The Windows launcher serves the web app on `127.0.0.1:17873` and opens Edge in App mode. The Android wrapper serves the same assets from a private HTTPS origin and extracts them from `res/raw/yunjian_web.zip` on first run.
+The Windows app uses a native WebView2 window with embedded assets and no local server. See `app/windows-webview2/README.md` for the SDK layout. The older Edge-App launcher remains in `app/windows/` for reference but is not the shipped Windows app.
 
 ## Marketplace
 

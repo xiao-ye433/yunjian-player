@@ -5,7 +5,7 @@
 ## 当前可交付
 
 - 签名的 Android APK：`dist/android/Yunjian-1.3.1.apk`
-- Windows 单文件：`dist/windows/Yunjian.exe`
+- Windows 原生 WebView2 包：`dist/Yunjian-Windows-1.3.1-WebView2.zip`
 - 512×512 图标：`store/icon-512.png`
 - 1024×500 特色图：`store/feature-graphic.png`
 - 隐私政策：`store/privacy-policy.md`
