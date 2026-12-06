@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1717">
+  <meta name="color-scheme" content="dark">
+  <title>云笺 · 古风歌词播放器</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    @font-face {
+      font-family: "Yunjian Brush";
+      src: url("fonts/MaShanZheng-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    html, body, #app { height: 100%; margin: 0; }
+    html { background: #1b1717; }
+    body { overflow: hidden; background: #1b1717; -webkit-tap-highlight-color: transparent; }
+    #app { overflow: hidden; }
+    .gf-loading { display: flex; height: 100%; align-items: center; justify-content: center; color: #f5efe3; font: 14px/1.8 "Microsoft YaHei", sans-serif; background: linear-gradient(176deg, #3c4347 0%, #35312f 30%, #3a2525 58%, #641d24 82%, #8d2029 100%); }
+  </style>
+</head>
+<body>
+  <div id="app"><div class="gf-loading">云笺 · 正在展开…</div></div>
+  <script src="vendor/react.production.min.js"></script>
+  <script src="vendor/react-dom.production.min.js"></script>
+  <script src="boot.js"></script>
+  <script src="client.js"></script>
+  <script src="mount.js"></script>
+</body>
+</html>

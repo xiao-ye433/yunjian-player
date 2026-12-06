@@ -1,0 +1,14 @@
+{
+  "name": "云笺 · 古风歌词播放器",
+  "short_name": "云笺",
+  "description": "本地音乐、LRC 逐字歌词、在线试听与古风样式。",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1717",
+  "theme_color": "#1b1717",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

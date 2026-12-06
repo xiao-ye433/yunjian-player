@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Yunjian · Guofeng lyric player",
+    "description": "A guofeng lyric player in the sidebar panel list: import local audio and LRC together and keep them in an on-device library for next time, search official 30-second Apple Music previews, fetch lyrics from LRCLIB (auto-scroll when synced, one-click LRC when plain), or copy a timing request for the assistant. Follow the vocal character by character, with stackable fade, drift, drop, pop, spin, ink, glow, neon, sway, twinkle, gold sweep, and colour-flow effects; the background can follow the cover, title, or lyrics, or stay fixed. Open it from Yunjian. Online results play official previews only; full tracks belong on their licensed platforms. Styles and local files stay on this device; lyrics are never uploaded."
+  }
+}
