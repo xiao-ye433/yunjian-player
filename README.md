@@ -87,6 +87,6 @@ The entry for [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome
 
 ## License
 
-**No license has been selected yet.** A public repository without a license is not open source: default copyright applies and others have no permission to redistribute modified versions. Choose MIT or Apache-2.0 before calling this release open source, publishing to npm, or shipping the app in a store.
+MIT for this repository's own code. Copyright (c) 2026 xiao-ye433. See [LICENSE](LICENSE).
 
 Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,6 +1,6 @@
 # Third-party notices
 
-This repository's own code has no license selected yet. The components below keep their own licenses.
+This repository's own code is licensed under the MIT License; see `LICENSE`. The components below keep their own licenses.
 
 ## React 18.3.1
 

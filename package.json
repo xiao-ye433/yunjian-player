@@ -3,6 +3,7 @@
   "version": "1.3.0",
   "description": "A guofeng lyric player for the DSH sidebar: local audio and LRC library, LRCLIB lyrics, vocal-synced per-character effects, favorites, and song-matched backgrounds.",
   "type": "module",
+  "license": "MIT",
   "author": "xiao-ye433",
   "repository": {
     "type": "git",
@@ -39,6 +40,7 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
+    "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
